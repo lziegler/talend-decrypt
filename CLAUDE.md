@@ -14,7 +14,7 @@ Two standalone Java command-line tools that decrypt the `enc:<keyName>:<payload>
 There is no build tool and there are no tests. Run from this folder with Java 11 or later (checked with 21):
 
 ```sh
-javac TalendDecrypt.java TalendDecryptFile.java    # needs no classpath
+javac -cp "libs/*" *.java
 
 # One value, as an argument or as a line on stdin
 java "-Dencryption.keys.file=${HOME}/.talend/studio.keys" -cp ".:libs/*" \
@@ -29,19 +29,19 @@ Without `encryption.keys.file`, both tools look for `studio.keys` in the current
 
 ## How it works
 
-- `<keyName>` is looked up in the keys file, a Java properties file of Base64 keys. The payload is then decrypted with Talend's own `org.talend.daikon.crypto.Encryption` and `CipherSources.getDefault()`.
-- The Talend classes are only reached by reflection, with a `Proxy` standing in for `KeySource`. That is why compiling needs no jars, and why a missing or incompatible jar only shows up at run time.
-- The two classes share no code, so a fix to the key loading or decryption has to be made in both.
+- `TalendKeys` holds everything the two tools share: the `enc:` pattern, loading the keys file (a Java properties file of Base64 keys), and decrypting with Talend's own `org.talend.daikon.crypto.Encryption` and `CipherSources.getDefault()`.
+- `TalendDecrypt` and `TalendDecryptFile` only handle input, output and errors. `TalendDecrypt` stops with an exception on a bad value, while `TalendDecryptFile` reports it and carries on.
 
 ## Behaviour to know about
 
-- `TalendDecrypt` accepts escaped colons (`enc\:key\:payload`), but `TalendDecryptFile` doesn't. It silently skips escaped values, which don't count as failures, even though its usage text mentions `.properties` files.
+- `.properties` escaping is only partly handled. `TalendDecrypt` accepts escaped colons (`enc\:key\:payload`) but rejects escaped padding (`\=`). `TalendDecryptFile` silently skips escaped values, which don't count as failures, even though its usage text mentions `.properties` files.
 - `TalendDecryptFile` leaves a value it can't decrypt unchanged, reports it on stderr and still exits 0. Check the `Decrypted: n, Failed: n` line.
 - `TalendDecryptFile` inserts plain text without XML escaping, so a password containing `&` or `<` makes the output `.item` invalid XML. The output is for reading, not for importing back into Studio.
-- Empty output from `TalendDecrypt` can be a correct result: the example value in `build_run.txt` is an encrypted empty string.
+- Empty output from `TalendDecrypt` can be a correct result: Talend also encrypts empty strings.
 
 ## Jars
 
-- The jars in `libs/` come from a Talend Studio installation (`C:\TalendStudio\studio`). For decryption, `crypto-utils-7.1.28.jar` is enough on its own.
-- `libs/copy_jars.ps1` is run from this folder, but `libs/copy_jars.sh` is run from inside `libs/`. The snippet in `libs/more_jars.txt` is also run from inside `libs/`, and collects the jars containing `CryptoHelper` or `PasswordEncryptUtil`.
-- `talend-jars.2026-12-30.tar.xz` holds the same files as `libs/`, under a `talend-jars/` folder.
+- `libs/` holds the only jar the tools need, `crypto-utils-0.31.12.jar`. It comes from Talend's public Maven repository (link in `README.md`), which has no other version.
+- Studio ships 7.1.28. Values encrypted with either version decrypt with the other, and both default to AES/GCM. If a Studio upgrade breaks decryption, try the `crypto-utils` jar from that Studio, under `plugins` or `configuration/.m2/repository`.
+- Keep only one `crypto-utils` version in `libs/`, because `-cp "libs/*"` loads every jar there in no fixed order.
+- `talend-jars/` is a local reference copy of jars from Studio, including 7.1.28, with the scripts that collected them. The tools don't use it.
