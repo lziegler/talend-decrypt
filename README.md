@@ -41,11 +41,11 @@ For every component, context, connection or job settings section with an encrypt
 
 Values are shown as stored in Studio: `"myhost"` is a fixed value, while `context.db_host` refers to a context variable. If a component has `USE_EXISTING_CONNECTION` set to `true`, it uses the connection named in `CONNECTION`, and its own host, user and password are leftovers that aren't used.
 
-In Excel, import the file with all columns set to text. If you just open it, Excel may treat passwords that start with `=`, `+`, `-` or `@` as formulas and drop leading zeros.
+The CSV contains the exact values. In Excel, import it with every column declared as text, otherwise values may be run as formulas or lose leading zeros.
 
 ## Output
 
 - The result goes to stdout, so add `> <file>` to save it. It contains plain-text passwords: don't commit or share it.
 - In XML files such as `.item`, special characters in passwords are escaped, for example `&` as `&amp;`. A single value is printed as is, and so are the passwords in CSV.
 - Values that can't be decrypted are left unchanged and reported on stderr. In CSV, the `value` is empty and `error` gives the reason. Either way, the exit code is 1.
-- `""` means an empty password.
+- `""` means an empty password. The CSV leaves these out.

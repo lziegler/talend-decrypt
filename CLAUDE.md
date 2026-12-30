@@ -7,7 +7,7 @@ A small Java command-line app that decrypts the `enc:<keyName>:<payload>` values
 ## Secrets
 
 - `~/.talend/studio.keys` holds the real Studio keys, and decrypted output holds client credentials in plain text. Don't print either into the conversation.
-- Test with throwaway keys only, as `TalendDecryptTest` does.
+- Unit tests use throwaway keys only. When checking against a real `.item` file, pipe the output through a script that masks the values.
 
 ## Commands
 
@@ -29,6 +29,7 @@ mvn test -Dtest=TalendDecryptTest#<method>                 # one test
 ## Behaviour to know about
 
 - `--csv` rejects files that aren't valid XML with an error row, and doesn't see values in XML comments.
+- CSV values are deliberately exact, with only standard CSV quoting. Don't add protection against spreadsheet formulas, such as a leading `'`: it would change passwords. How the file is opened is up to the user.
 - Input that starts with `<` is treated as XML, and decrypted values are XML-escaped so the output stays well-formed. A value containing a character XML can't hold counts as failed.
 - Values with backslash escaping (`enc\:key\:payload\=`) are accepted, but there is no output escaping for Java properties files, because none here contain `enc:` values.
 - Files and stdin are read and written as UTF-8, whatever the platform default is.
