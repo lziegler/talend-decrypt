@@ -2,28 +2,21 @@
 
 Decrypts the `enc:<keyName>:<payload>` passwords that Talend Studio 8 stores, using the Studio's own keys file.
 
-## Dependency
-
-The only jar needed is [crypto-utils-0.31.12.jar](https://talend-update.talend.com/nexus/content/repositories/libraries/org/talend/daikon/crypto-utils/0.31.12/crypto-utils-0.31.12.jar) from Talend's Maven repository. Put it in `libs/`.
-
 ## Build
 
-```sh
-javac -cp "libs/*" *.java
-```
-
-## Decrypt one value
+Needs Java 11 or later and Maven.
 
 ```sh
-java "-Dencryption.keys.file=${HOME}/.talend/studio.keys" \
-  -cp ".:libs/*" \
-  TalendDecrypt "enc:system.encryption.key.v1:GWpM7fFGA.....jwRLyY"
+mvn package
 ```
 
-## Decrypt a whole file
+## Run
+
+Pass a single value or a file, such as an `.item` file:
 
 ```sh
-java "-Dencryption.keys.file=${HOME}/.talend/studio.keys" \
-  -cp ".:libs/*" \
-  TalendDecryptFile talendjob_0.1.item
+java "-Dencryption.keys.file=${HOME}/.talend/studio.keys" -jar target/talend-decrypt.jar "enc:system.encryption.key.v1:GWpM7fFGA.....jwRLyY"
+java "-Dencryption.keys.file=${HOME}/.talend/studio.keys" -jar target/talend-decrypt.jar talendjob_0.1.item
 ```
+
+The result is printed to the terminal and contains plain-text passwords. In XML files such as `.item`, special characters in passwords are escaped, for example `&` as `&amp;`. A single value is printed as is.
