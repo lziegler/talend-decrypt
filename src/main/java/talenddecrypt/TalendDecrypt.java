@@ -1,10 +1,10 @@
 package talenddecrypt;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Properties;
 import java.util.regex.Matcher;
@@ -17,7 +17,7 @@ import javax.crypto.spec.SecretKeySpec;
 /** Decrypts the enc:keyName:payload values in a text, using the keys in a Studio keys file. */
 public class TalendDecrypt {
     /** Group 1 is the key name, group 2 the payload. Each : and = may be escaped with a backslash. */
-    private static final Pattern ENC_PATTERN =
+    static final Pattern ENC_PATTERN =
             Pattern.compile("enc\\\\?:([A-Za-z0-9._-]+)\\\\?:((?:[A-Za-z0-9+/]|\\\\?=)+)");
 
     /** XML starts with a tag or declaration, possibly after a byte order mark. */
@@ -27,18 +27,21 @@ public class TalendDecrypt {
     private static final int TAG_BITS = 128;
 
     private final Properties keys;
-    private int decrypted;
-    private int failed;
+    int decrypted;
+    int failed;
 
     TalendDecrypt(Properties keys) {
         this.keys = keys;
     }
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws Exception {
+        boolean isCsv = args.length > 0 && args[0].equals("--csv");
         String argument = args.length > 0 ? args[0].trim() : "";
         boolean isValue = ENC_PATTERN.matcher(argument).lookingAt();
         String text;
-        if (args.length == 0) {
+        if (isCsv) {
+            text = args.length > 1 ? argument : "";
+        } else if (args.length == 0) {
             text = new String(System.in.readAllBytes(), StandardCharsets.UTF_8);
         } else if (isValue || argument.isEmpty()) {
             text = argument;
@@ -47,6 +50,7 @@ public class TalendDecrypt {
         }
         if (text.isBlank()) {
             System.err.println("Usage: java -jar talend-decrypt.jar <enc:keyName:payload | file>");
+            System.err.println("   or: java -jar talend-decrypt.jar --csv <file or folder>...");
             System.err.println("Without an argument, the text to decrypt is read from stdin.");
             System.exit(1);
         }
@@ -58,7 +62,16 @@ public class TalendDecrypt {
         }
 
         TalendDecrypt decrypter = new TalendDecrypt(keys);
-        String result = decrypter.decryptAll(text);
+        String result;
+        if (isCsv) {
+            CsvReport report = new CsvReport(decrypter);
+            for (String path : Arrays.asList(args).subList(1, args.length)) {
+                report.add(Path.of(path));
+            }
+            result = report.toString();
+        } else {
+            result = decrypter.decryptAll(text);
+        }
         if (isValue) {
             System.out.println(result);
         } else {
@@ -83,7 +96,7 @@ public class TalendDecrypt {
         while (matcher.find()) {
             String keyName = matcher.group(1);
             try {
-                String plain = decrypt(keyName, matcher.group(2).replace("\\", ""));
+                String plain = decrypt(keyName, matcher.group(2));
                 if (isXml) {
                     plain = escapeXml(plain);
                 }
@@ -119,13 +132,13 @@ public class TalendDecrypt {
     }
 
     /** A payload is the Base64 of a 12-byte IV followed by the AES/GCM cipher text. */
-    private String decrypt(String keyName, String payload) throws Exception {
+    String decrypt(String keyName, String payload) throws Exception {
         String key = keys.getProperty(keyName);
         if (key == null || key.isBlank()) {
             throw new IllegalStateException("Key not found in the keys file");
         }
         byte[] keyBytes = Base64.getDecoder().decode(key.trim());
-        byte[] data = Base64.getDecoder().decode(payload);
+        byte[] data = Base64.getDecoder().decode(payload.replace("\\", ""));
         if (data.length < IV_BYTES + TAG_BITS / 8) {
             throw new IllegalArgumentException("Payload is too short");
         }

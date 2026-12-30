@@ -13,13 +13,13 @@ import org.w3c.dom.Element;
 
 /** The values were encrypted by Talend's own library (crypto-utils 7.1.28) with a throwaway key. */
 class TalendDecryptTest {
-    private static final String KEY = "YSB0aHJvd2F3YXkga2V5LCAzMiBieXRlcyBsb25nISE=";
+    static final String KEY = "YSB0aHJvd2F3YXkga2V5LCAzMiBieXRlcyBsb25nISE=";
     private static final String SPECIAL = "enc:test.key.v1:FEYi91j5RNUxF0sTwaL6lqFFGA1AO8ZMXEXxTUyn/YGjF8s=";
-    private static final String EMPTY = "enc:test.key.v1:jA591mqLG++BcIPkBg+RCiQyDGIntw/mIzfn8Q==";
-    private static final String A = "enc:test.key.v1:UF01075IxlGFZUv2YEkVEZR/s0qPWDSg35lQxo0=";
-    private static final String AB = "enc:test.key.v1:bF7YGkTqsl98dpFo7eDlHiDrzfJy60N8QzX8YDys";
+    static final String EMPTY = "enc:test.key.v1:jA591mqLG++BcIPkBg+RCiQyDGIntw/mIzfn8Q==";
+    static final String A = "enc:test.key.v1:UF01075IxlGFZUv2YEkVEZR/s0qPWDSg35lQxo0=";
+    static final String AB = "enc:test.key.v1:bF7YGkTqsl98dpFo7eDlHiDrzfJy60N8QzX8YDys";
 
-    private static final String MARKUP = "enc:test.key.v1:u+huwwiL42Kkj6Yo6PCIO/zWs9aRmX6jCAhxRlEc3Y/yyNbTjjSPwXK20A==";
+    static final String MARKUP = "enc:test.key.v1:u+huwwiL42Kkj6Yo6PCIO/zWs9aRmX6jCAhxRlEc3Y/yyNbTjjSPwXK20A==";
     private static final String CONTROL_CHARACTER = "enc:test.key.v1:DKUJ80+cz7tv1Mh07lQ0+UPrKaUBkWecvGaIPkLjq2dXWwTZ";
 
     private static String decryptAll(String text) {
