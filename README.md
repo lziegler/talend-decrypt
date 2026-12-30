@@ -19,4 +19,11 @@ java "-Dencryption.keys.file=${HOME}/.talend/studio.keys" -jar target/talend-dec
 java "-Dencryption.keys.file=${HOME}/.talend/studio.keys" -jar target/talend-decrypt.jar talendjob_0.1.item
 ```
 
-The result is printed to the terminal and contains plain-text passwords. In XML files such as `.item`, special characters in passwords are escaped, for example `&` as `&amp;`. A single value is printed as is.
+Without an argument, it reads the text to decrypt from stdin. Without `-Dencryption.keys.file`, it looks for `studio.keys` in the current directory.
+
+## Output
+
+- The result goes to stdout, so add `> <file>` to save it. It contains plain-text passwords: don't commit or share it.
+- In XML files such as `.item`, special characters in passwords are escaped, for example `&` as `&amp;`. A single value is printed as is.
+- Values that can't be decrypted are left unchanged and reported on stderr, and the exit code is 1.
+- `""` means an empty password.
